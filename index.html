@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Hiring Kit Generator — DoorLoop</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#1B2B4B;--blue:#2F3E83;--green:#39B54A;--teal:#26AF93;
+  --bg:#F4F6FB;--surface:#FFFFFF;--border:#E2E6EF;--border2:#CDD3E0;
+  --text:#1A1F2E;--muted:#6B7280;--subtle:#9CA3AF;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.topbar{background:var(--navy);padding:0 2rem;display:flex;align-items:center;gap:12px;height:52px;position:sticky;top:0;z-index:10}
+.topbar svg{width:20px;height:20px;fill:#fff;flex-shrink:0}
+.topbar-name{font-size:15px;font-weight:700;color:#fff;letter-spacing:-.01em}
+.topbar-div{width:1px;height:18px;background:rgba(255,255,255,.2);margin:0 2px}
+.topbar-sub{font-size:13px;color:rgba(255,255,255,.6)}
+.apibar{background:#EEF1F8;border-bottom:1px solid var(--border);padding:9px 2rem;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.apibar label{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
+.apibar input{flex:1;max-width:400px;font-size:13px;padding:6px 10px;border:1px solid var(--border2);border-radius:6px;background:#fff;color:var(--text);outline:none;font-family:inherit}
+.apibar input:focus{border-color:var(--blue);box-shadow:0 0 0 2px rgba(47,62,131,.1)}
+.apibar-note{font-size:11px;color:var(--subtle)}
+.apibar-save{font-size:12px;padding:5px 14px;border:1px solid var(--border2);border-radius:6px;background:#fff;color:var(--muted);cursor:pointer;font-family:inherit;white-space:nowrap}
+.apibar-save:hover{background:var(--navy);color:#fff;border-color:var(--navy)}
+.page{max-width:760px;margin:0 auto;padding:2rem 1.5rem 4rem}
+.page-title{font-size:22px;font-weight:700;color:var(--navy);letter-spacing:-.02em;margin-bottom:3px}
+.page-sub{font-size:14px;color:var(--muted);margin-bottom:1.5rem}
+.form-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.5rem}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field.full{grid-column:1/-1}
+.field label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.field input,.field select,.field textarea{font-size:14px;padding:9px 11px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text);outline:none;font-family:inherit;transition:border .15s,box-shadow .15s}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(47,62,131,.08)}
+.field textarea{resize:vertical;min-height:86px;line-height:1.55}
+.gen-btn{margin-top:16px;width:100%;padding:12px;font-size:14px;font-weight:700;font-family:inherit;border-radius:8px;border:none;background:var(--navy);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;letter-spacing:-.01em;transition:background .15s}
+.gen-btn:hover{background:var(--blue)}
+.gen-btn:disabled{opacity:.4;cursor:not-allowed}
+.loader{display:none;margin-top:1.5rem;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:2rem;text-align:center}
+.loader.show{display:block}
+.loader-steps{display:flex;justify-content:center;gap:2.5rem;margin-bottom:.9rem}
+.lstep{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--subtle)}
+.ldot{width:10px;height:10px;border-radius:50%;background:var(--border2)}
+.lstep.active .ldot{background:var(--green);animation:pulse 1s infinite}
+.lstep.done .ldot{background:var(--teal)}
+.lstep.active{color:var(--text)}
+.lstep.done{color:var(--muted)}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.4)}}
+.loader-msg{font-size:13px;color:var(--muted)}
+.error-box{margin-top:1rem;padding:11px 14px;border-radius:8px;background:#FEF2F2;color:#DC2626;font-size:13px;border:1px solid #FECACA;display:none}
+.result{display:none;margin-top:1.5rem}
+.result.show{display:block}
+.tab-bar{display:flex;gap:3px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:4px;margin-bottom:1rem}
+.tab{flex:1;padding:8px 6px;font-size:13px;font-weight:600;color:var(--muted);border:none;background:transparent;cursor:pointer;border-radius:7px;font-family:inherit;transition:all .15s}
+.tab:hover{color:var(--text)}
+.tab.active{background:var(--navy);color:#fff}
+.tab-content{display:none}
+.tab-content.active{display:block}
+.doc-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.5rem}
+.doc-actions{display:flex;justify-content:flex-end;margin-bottom:.75rem}
+.copy-btn{font-size:12px;font-family:inherit;padding:6px 14px;border:1px solid var(--border2);border-radius:6px;background:#fff;color:var(--muted);cursor:pointer;transition:all .15s}
+.copy-btn:hover{background:var(--navy);color:#fff;border-color:var(--navy)}
+.doc-body h1{font-size:20px;font-weight:700;color:var(--navy);margin:0 0 .75rem}
+.doc-body h2{font-size:15px;font-weight:700;color:var(--text);margin:1.1rem 0 .35rem}
+.doc-body h3{font-size:13px;font-weight:700;color:var(--text);margin:.8rem 0 .25rem}
+.doc-body p{font-size:13px;line-height:1.75;color:var(--text);margin-bottom:.45rem}
+.doc-body ul{padding-left:1.25rem;margin-bottom:.6rem}
+.doc-body li{font-size:13px;line-height:1.65;color:var(--text);margin-bottom:3px}
+.doc-body strong{font-weight:700}
+.doc-body hr{border:none;border-top:1px solid var(--border);margin:1rem 0}
+.sec-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--teal);margin:.8rem 0 .3rem}
+.outcome-block{border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;margin-bottom:.75rem}
+.outcome-title{font-size:14px;font-weight:700;color:var(--text);margin-bottom:.75rem;padding-bottom:.55rem;border-bottom:1px solid var(--border)}
+.final-assess{background:#F4F6FB;border-radius:8px;padding:.9rem 1rem;margin-top:.75rem}
+.score-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border);font-size:13px}
+.score-row:last-child{border-bottom:none;font-weight:700}
+.score-blank{display:inline-block;width:38px;height:22px;border:1px solid var(--border2);border-radius:4px;background:#fff;vertical-align:middle}
+.phase-block{border:1px solid var(--border);border-radius:10px;padding:1rem 1.25rem;margin-bottom:.75rem}
+.phase-hdr{display:flex;align-items:center;gap:9px;margin-bottom:.75rem;padding-bottom:.55rem;border-bottom:1px solid var(--border)}
+.phase-dot{width:13px;height:13px;border-radius:50%;flex-shrink:0}
+.phase-title{font-size:14px;font-weight:700;color:var(--text)}
+.phase-sub{font-size:12px;color:var(--muted);margin-left:auto}
+.meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:.65rem}
+.meta-cell{background:#F4F6FB;border-radius:7px;padding:8px 10px}
+.mc-label{font-size:11px;color:var(--subtle);margin-bottom:2px;font-weight:600}
+.mc-val{font-size:12px;color:var(--text);line-height:1.45}
+.kpi-table{width:100%;border-collapse:collapse;font-size:12px;margin:.4rem 0 .75rem}
+.kpi-table th{text-align:left;color:var(--muted);font-weight:700;padding:5px 8px;border-bottom:1px solid var(--border);background:#F4F6FB}
+.kpi-table td{padding:6px 8px;border-bottom:1px solid var(--border);color:var(--text)}
+.kpi-table tr:last-child td{border-bottom:none}
+.conviction-box{background:#F0FDF9;border-left:3px solid var(--teal);border-radius:0 7px 7px 0;padding:.7rem .9rem;margin:.4rem 0;font-size:13px;line-height:1.65;color:var(--text)}
+.checklist-item{display:flex;align-items:flex-start;gap:8px;padding:5px 0;font-size:12px;color:var(--text);border-bottom:1px solid var(--border)}
+.checklist-item:last-child{border-bottom:none}
+.chk{width:15px;height:15px;border:1px solid var(--border2);border-radius:3px;flex-shrink:0;margin-top:1px;background:#fff}
+.risk-section ul{padding-left:1.2rem;margin-bottom:.6rem}
+.risk-section li{font-size:13px;line-height:1.65;color:var(--text);margin-bottom:3px}
+@media(max-width:580px){
+  .form-grid{grid-template-columns:1fr}
+  .field.full{grid-column:1}
+  .meta-grid{grid-template-columns:1fr}
+  .topbar{padding:0 1rem}
+  .apibar{padding:8px 1rem}
+  .page{padding:1.25rem 1rem 3rem}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <svg viewBox="0 0 24 24"><path d="M4 5h16v2H4zm0 6h10v2H4zm0 6h13v2H4z"/></svg>
+  <span class="topbar-name">DoorLoop</span>
+  <div class="topbar-div"></div>
+  <span class="topbar-sub">Hiring Kit Generator</span>
+</div>
+
+<div class="apibar">
+  <label for="apiKey">Anthropic API Key</label>
+  <input type="password" id="apiKey" placeholder="sk-ant-..." autocomplete="off"/>
+  <button class="apibar-save" onclick="saveKey()">Save</button>
+  <span class="apibar-note">Key is saved in your browser only — never sent anywhere except Anthropic.</span>
+</div>
+
+<div class="page">
+  <div class="page-title">New Hiring Kit</div>
+  <div class="page-sub">Fill in the role details below and get a complete JD, Scorecard, and 30/60/90 Plan instantly.</div>
+
+  <div class="form-card">
+    <div class="form-grid">
+      <div class="field"><label>Role title *</label><input type="text" id="roleTitle" placeholder="e.g. VP of Sales"/></div>
+      <div class="field"><label>Department / Team</label><input type="text" id="dept" placeholder="e.g. Sales, Product, Engineering"/></div>
+      <div class="field"><label>Seniority level *</label>
+        <select id="seniority">
+          <option value="">Select level</option>
+          <option>Intern</option><option>Junior / Entry-level</option><option>Mid-level</option>
+          <option>Senior</option><option>Staff / Principal</option><option>Manager</option>
+          <option>Senior Manager</option><option>Director</option><option>VP</option><option>C-level</option>
+        </select>
+      </div>
+      <div class="field"><label>Location *</label><input type="text" id="location" placeholder="e.g. NYC, Tel Aviv, Remote"/></div>
+      <div class="field"><label>Employment type</label>
+        <select id="empType"><option>Full-time</option><option>Part-time</option><option>Contract</option></select>
+      </div>
+      <div class="field"><label>Reporting to</label><input type="text" id="reportsTo" placeholder="e.g. CEO, VP of Product"/></div>
+      <div class="field full"><label>Role description</label>
+        <textarea id="roleDesc" placeholder="Describe what this person will do, key goals, must-have skills, team context, and any specific KPIs or business outcomes you're hiring toward…"></textarea>
+      </div>
+    </div>
+    <button class="gen-btn" id="genBtn" onclick="generateKit()">
+      <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor"><path d="M10 2a1 1 0 011 1v1.07A7.002 7.002 0 0116.93 10H18a1 1 0 110 2h-1.07A7.002 7.002 0 0111 17.93V19a1 1 0 11-2 0v-1.07A7.002 7.002 0 013.07 12H2a1 1 0 110-2h1.07A7.002 7.002 0 019 4.07V3a1 1 0 011-1zm0 4a5 5 0 100 10A5 5 0 0010 6zm0 2a3 3 0 110 6 3 3 0 010-6z"/></svg>
+      Generate Hiring Kit
+    </button>
+  </div>
+
+  <div class="loader" id="loader">
+    <div class="loader-steps">
+      <div class="lstep" id="s1"><div class="ldot"></div>Job Description</div>
+      <div class="lstep" id="s2"><div class="ldot"></div>Scorecard</div>
+      <div class="lstep" id="s3"><div class="ldot"></div>30/60/90 Plan</div>
+    </div>
+    <div class="loader-msg" id="loaderMsg">Building your hiring kit…</div>
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <div class="result" id="result">
+    <div class="tab-bar">
+      <button class="tab active" onclick="showTab('jd',this)">Job Description</button>
+      <button class="tab" onclick="showTab('sc',this)">Scorecard</button>
+      <button class="tab" onclick="showTab('plan',this)">30/60/90 Plan</button>
+    </div>
+    <div id="tab-jd" class="tab-content active">
+      <div class="doc-card">
+        <div class="doc-actions"><button class="copy-btn" onclick="copyTab('jd')">Copy</button></div>
+        <div class="doc-body" id="body-jd"></div>
+      </div>
+    </div>
+    <div id="tab-sc" class="tab-content">
+      <div class="doc-card">
+        <div class="doc-actions"><button class="copy-btn" onclick="copyTab('sc')">Copy</button></div>
+        <div id="body-sc"></div>
+      </div>
+    </div>
+    <div id="tab-plan" class="tab-content">
+      <div class="doc-card">
+        <div class="doc-actions"><button class="copy-btn" onclick="copyTab('plan')">Copy</button></div>
+        <div id="body-plan"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let rawData = {};
+
+window.addEventListener('load', () => {
+  const saved = localStorage.getItem('dl_api_key');
+  if (saved) document.getElementById('apiKey').value = saved;
+});
+
+function saveKey() {
+  const k = document.getElementById('apiKey').value.trim();
+  if (k) { localStorage.setItem('dl_api_key', k); showErr('API key saved.', '#065F46', '#ECFDF5', '#A7F3D0'); }
+}
+
+function showErr(msg, color, bg, border) {
+  const el = document.getElementById('errorBox');
+  el.style.display = 'block';
+  el.style.color = color || '#DC2626';
+  el.style.background = bg || '#FEF2F2';
+  el.style.borderColor = border || '#FECACA';
+  el.textContent = msg;
+  setTimeout(() => { el.style.display = 'none'; }, 3000);
+}
+
+function showTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function copyTab(id) {
+  navigator.clipboard.writeText(rawData[id] || '').catch(() => {});
+  const btn = event.target;
+  btn.textContent = 'Copied!';
+  setTimeout(() => btn.textContent = 'Copy', 1600);
+}
+
+function setStep(n) {
+  ['s1','s2','s3'].forEach((id, i) => {
+    document.getElementById(id).className = 'lstep' + (i+1 < n ? ' done' : i+1 === n ? ' active' : '');
+  });
+  document.getElementById('loaderMsg').textContent =
+    ['Building job description…', 'Crafting outcomes-based scorecard…', 'Writing 30/60/90 plan…'][Math.min(n-1, 2)];
+}
+
+function esc(s) {
+  return (s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function md2html(md) {
+  if (!md) return '';
+  let h = md
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/^# (.+)$/gm,'<h1>$1</h1>')
+    .replace(/^## (.+)$/gm,'<h2>$1</h2>')
+    .replace(/^### (.+)$/gm,'<h3>$1</h3>')
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+    .replace(/^---$/gm,'<hr>')
+    .replace(/^[*-] (.+)$/gm,'<li>$1</li>');
+  h = h.replace(/(<li>.*<\/li>\n?)+/g, m => '<ul>' + m + '</ul>');
+  h = h.split('\n\n').map(p => {
+    p = p.trim();
+    if (!p) return '';
+    if (/^<[hul]/.test(p)) return p;
+    return '<p>' + p.replace(/\n/g,' ') + '</p>';
+  }).join('');
+  return h;
+}
+
+function renderScorecard(sc) {
+  let html = `<h1 style="font-size:20px;font-weight:700;color:#1B2B4B;margin:0 0 .75rem">Scorecard: ${esc(sc.role)}</h1>`;
+  if (sc.mission) {
+    html += `<div class="sec-label">Mission</div><p style="font-size:13px;line-height:1.75;color:var(--text);margin-bottom:1rem">${esc(sc.mission)}</p>`;
+    html += `<hr>`;
+  }
+  (sc.outcomes || []).forEach((o, i) => {
+    html += `<div class="outcome-block"><div class="outcome-title">Outcome ${i+1}: ${esc(o.title)}</div>`;
+    if (o.kpis?.length) {
+      html += `<div class="sec-label">KPI</div><ul>`;
+      o.kpis.forEach(k => html += `<li>${esc(k)}</li>`);
+      html += `</ul>`;
+    }
+    if (o.attributes?.length) {
+      html += `<div class="sec-label">Attributes &amp; Experience</div><ul>`;
+      o.attributes.forEach(a => html += `<li>${esc(a)}</li>`);
+      html += `</ul>`;
+    }
+    if (o.questions?.length) {
+      html += `<div class="sec-label">Interview Questions</div><ul>`;
+      o.questions.forEach(q => html += `<li>${esc(q)}</li>`);
+      html += `</ul>`;
+    }
+    html += `</div>`;
+  });
+  if (sc.leadership) {
+    html += `<div class="outcome-block"><div class="outcome-title">Overall Leadership &amp; Strategy Evaluation</div>`;
+    if (sc.leadership.attributes?.length) {
+      html += `<div class="sec-label">Attributes &amp; Experience</div><ul>`;
+      sc.leadership.attributes.forEach(a => html += `<li>${esc(a)}</li>`);
+      html += `</ul>`;
+    }
+    if (sc.leadership.questions?.length) {
+      html += `<div class="sec-label">Interview Questions</div><ul>`;
+      sc.leadership.questions.forEach(q => html += `<li>${esc(q)}</li>`);
+      html += `</ul>`;
+    }
+    html += `</div>`;
+  }
+  const tot = ((sc.outcomes || []).length * 5) + 15;
+  html += `<div class="final-assess"><div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:.5rem">Final Assessment</div>`;
+  ['Cultural Fit','Communication Skills','Enthusiasm for Role'].forEach(s => {
+    html += `<div class="score-row"><span>${s}</span><span><span class="score-blank"></span> / 5</span></div>`;
+  });
+  html += `<div class="score-row"><span>Total Score</span><span><span class="score-blank"></span> / ${tot}</span></div></div>`;
+  document.getElementById('body-sc').innerHTML = html;
+
+  let plain = `Scorecard: ${sc.role}\n\nMission\n${sc.mission || ''}\n\n`;
+  (sc.outcomes || []).forEach((o, i) => {
+    plain += `Outcome ${i+1}: ${o.title}\nKPI:\n${(o.kpis||[]).map(k=>'• '+k).join('\n')}\nAttributes & Experience:\n${(o.attributes||[]).map(a=>'• '+a).join('\n')}\nInterview Questions:\n${(o.questions||[]).map(q=>'• '+q).join('\n')}\n\n`;
+  });
+  if (sc.leadership) {
+    plain += `Overall Leadership & Strategy Evaluation\nAttributes & Experience:\n${(sc.leadership.attributes||[]).map(a=>'• '+a).join('\n')}\nInterview Questions:\n${(sc.leadership.questions||[]).map(q=>'• '+q).join('\n')}\n\n`;
+  }
+  plain += `Final Assessment\n• Cultural Fit: __ / 5\n• Communication Skills: __ / 5\n• Enthusiasm for Role: __ / 5\n• Total Score: __ / ${tot}`;
+  rawData.sc = plain;
+}
+
+function renderPlan(p) {
+  let html = `<h1 style="font-size:20px;font-weight:700;color:#1B2B4B;margin:0 0 .2rem">30/60/90 Day Success Plan</h1>`;
+  html += `<p style="font-size:13px;color:var(--muted);margin-bottom:1rem">${esc(p.role)}</p>`;
+
+  // Success Metrics
+  html += `<div class="phase-block"><div class="phase-hdr"><span style="font-size:18px">📊</span><span class="phase-title">Success Metrics: What This Role Exists to Move</span></div>`;
+  html += `<table class="kpi-table"><thead><tr><th>KPI</th><th>Current Baseline</th><th>Tracked In</th></tr></thead><tbody>`;
+  (p.success_metrics || []).forEach(m => {
+    html += `<tr><td>${esc(m.kpi)}</td><td>${esc(m.baseline)}</td><td>${esc(m.tracked_in)}</td></tr>`;
+  });
+  html += `</tbody></table></div>`;
+
+  // Phase 1
+  html += `<div class="phase-block"><div class="phase-hdr"><span class="phase-dot" style="background:#4CAF50"></span><span class="phase-title">Phase 1: The First 30 Days</span><span class="phase-sub">Learning &amp; Onboarding</span></div>`;
+  html += `<div class="meta-grid"><div class="meta-cell"><div class="mc-label">Focus</div><div class="mc-val">${esc(p.phase30?.focus||'')}</div></div><div class="meta-cell"><div class="mc-label">Philosophy</div><div class="mc-val">${esc(p.phase30?.philosophy||'')}</div></div></div>`;
+  if (p.phase30?.primary_goals?.length) {
+    html += `<div class="sec-label">Primary Goals</div><ul>`;
+    p.phase30.primary_goals.forEach(g => html += `<li>${esc(g)}</li>`);
+    html += `</ul>`;
+  }
+  if (p.phase30?.focus_areas) {
+    const fa = p.phase30.focus_areas;
+    html += `<div class="sec-label">Focus Areas</div>`;
+    if (fa.product_knowledge) html += `<p style="font-size:13px;line-height:1.6;margin-bottom:5px"><strong>Product / Domain Knowledge:</strong> ${esc(fa.product_knowledge)}</p>`;
+    if (fa.tools_systems) html += `<p style="font-size:13px;line-height:1.6;margin-bottom:5px"><strong>Tools, Systems &amp; Processes:</strong> ${esc(fa.tools_systems)}</p>`;
+    if (fa.company_onboarding) html += `<p style="font-size:13px;line-height:1.6;margin-bottom:5px"><strong>Company &amp; Team Onboarding:</strong> ${esc(fa.company_onboarding)}</p>`;
+  }
+  html += `</div>`;
+
+  // Phase 2
+  html += `<div class="phase-block"><div class="phase-hdr"><span class="phase-dot" style="background:#FFC107"></span><span class="phase-title">Phase 2: The First 60 Days</span><span class="phase-sub">Contribution &amp; Collaboration</span></div>`;
+  html += `<div class="meta-grid"><div class="meta-cell"><div class="mc-label">Focus</div><div class="mc-val">${esc(p.phase60?.focus||'')}</div></div><div class="meta-cell"><div class="mc-label">Philosophy</div><div class="mc-val">${esc(p.phase60?.philosophy||'')}</div></div></div>`;
+  if (p.phase60?.primary_goals?.length) {
+    html += `<div class="sec-label">Primary Goals</div><ul>`;
+    p.phase60.primary_goals.forEach(g => html += `<li>${esc(g)}</li>`);
+    html += `</ul>`;
+  }
+  if (p.phase60?.owns_by_day60?.length) {
+    html += `<div class="sec-label">Key Responsibilities Owned by Day 60</div><ul>`;
+    p.phase60.owns_by_day60.forEach(r => html += `<li>${esc(r)}</li>`);
+    html += `</ul>`;
+  }
+  if (p.phase60?.measurable_impact) {
+    html += `<div class="sec-label">Measurable Impact</div><div class="conviction-box">${esc(p.phase60.measurable_impact)}</div>`;
+  }
+  if (p.phase60?.success_criteria) {
+    html += `<div class="sec-label">Day 60 Success Criteria</div><p style="font-size:13px;line-height:1.7;margin-top:4px">${esc(p.phase60.success_criteria)}</p>`;
+  }
+  html += `</div>`;
+
+  // Phase 3
+  html += `<div class="phase-block"><div class="phase-hdr"><span class="phase-dot" style="background:#2F3E83"></span><span class="phase-title">Phase 3: The First 90 Days</span><span class="phase-sub">Ownership &amp; Independence</span></div>`;
+  html += `<div class="meta-grid"><div class="meta-cell"><div class="mc-label">Focus</div><div class="mc-val">${esc(p.phase90?.focus||'')}</div></div><div class="meta-cell"><div class="mc-label">Philosophy</div><div class="mc-val">${esc(p.phase90?.philosophy||'')}</div></div></div>`;
+  if (p.phase90?.primary_goals?.length) {
+    html += `<div class="sec-label">Primary Goals</div><ul>`;
+    p.phase90.primary_goals.forEach(g => html += `<li>${esc(g)}</li>`);
+    html += `</ul>`;
+  }
+  if (p.phase90?.kpi_targets?.length) {
+    html += `<div class="sec-label">KPI Targets vs. Baseline</div>`;
+    html += `<table class="kpi-table"><thead><tr><th>KPI</th><th>Day 1 Baseline</th><th>Day 90 Target</th><th>Actual (post-hire)</th></tr></thead><tbody>`;
+    p.phase90.kpi_targets.forEach(k => {
+      html += `<tr><td>${esc(k.kpi)}</td><td>${esc(k.baseline)}</td><td>${esc(k.target)}</td><td style="color:var(--subtle)">To be measured</td></tr>`;
+    });
+    html += `</tbody></table>`;
+  }
+  if (p.phase90?.conviction_test) {
+    html += `<div class="sec-label">Day 90 Conviction Test</div>`;
+    html += `<div class="conviction-box"><strong>By Day 90, I will know this was an A-level hire because:</strong><br><br>${esc(p.phase90.conviction_test)}</div>`;
+  }
+  html += `</div>`;
+
+  // Risks & Manager Commitment
+  if (p.risks?.length || p.dependencies?.length || p.manager_commitments?.length) {
+    html += `<div class="phase-block risk-section"><div class="phase-hdr"><span style="font-size:18px">🚨</span><span class="phase-title">Risk Assessment &amp; Manager Commitment</span></div>`;
+    if (p.risks?.length) {
+      html += `<div class="sec-label">Known Risks in This Role</div><ul>`;
+      p.risks.forEach(r => html += `<li>${esc(r)}</li>`);
+      html += `</ul>`;
+    }
+    if (p.dependencies?.length) {
+      html += `<div class="sec-label">Cross-Team Dependencies</div><ul>`;
+      p.dependencies.forEach(d => html += `<li>${esc(d)}</li>`);
+      html += `</ul>`;
+    }
+    if (p.manager_commitments?.length) {
+      html += `<div class="sec-label">Manager Commitment</div><p style="font-size:12px;color:var(--muted);margin-bottom:5px">As the Hiring Manager, I commit to:</p><ul>`;
+      p.manager_commitments.forEach(c => html += `<li>${esc(c)}</li>`);
+      html += `</ul>`;
+    }
+    html += `</div>`;
+  }
+
+  // Pre-launch checklist
+  const checks = [
+    'Every milestone has a verifiable artifact (document, dashboard, recording, etc.)',
+    'Every KPI listed already exists in our dashboards/systems — no theoretical metrics',
+    'No vague language used (avoid "understand" / "support" / "build relationships")',
+    'Baselines are accurate and current — verify numbers before submitting',
+    'Success criteria are specific enough that a third party could judge success',
+    'The Day 90 Conviction Test is measurable and observable'
+  ];
+  html += `<div class="phase-block"><div class="phase-hdr"><span style="font-size:18px">✅</span><span class="phase-title">Pre-Launch Checklist (Manager Review)</span></div>`;
+  html += `<p style="font-size:12px;color:var(--muted);margin-bottom:.5rem">Before submitting this plan, confirm:</p>`;
+  checks.forEach(c => {
+    html += `<div class="checklist-item"><div class="chk"></div><span>${c}</span></div>`;
+  });
+  html += `</div>`;
+
+  document.getElementById('body-plan').innerHTML = html;
+
+  let plain = `30/60/90 Day Success Plan: ${p.role}\n\n`;
+  plain += `SUCCESS METRICS\n${(p.success_metrics||[]).map(m=>`• ${m.kpi} | Baseline: ${m.baseline} | Tracked in: ${m.tracked_in}`).join('\n')}\n\n`;
+  plain += `PHASE 1 — 30 DAYS (Learning & Onboarding)\nFocus: ${p.phase30?.focus||''}\nPhilosophy: ${p.phase30?.philosophy||''}\nGoals:\n${(p.phase30?.primary_goals||[]).map(g=>'• '+g).join('\n')}\n`;
+  if (p.phase30?.focus_areas) {
+    const fa = p.phase30.focus_areas;
+    plain += `Focus Areas:\n• Product/Domain Knowledge: ${fa.product_knowledge||''}\n• Tools & Systems: ${fa.tools_systems||''}\n• Company Onboarding: ${fa.company_onboarding||''}\n`;
+  }
+  plain += `\nPHASE 2 — 60 DAYS (Contribution & Collaboration)\nFocus: ${p.phase60?.focus||''}\nPhilosophy: ${p.phase60?.philosophy||''}\nGoals:\n${(p.phase60?.primary_goals||[]).map(g=>'• '+g).join('\n')}\nOwns by Day 60:\n${(p.phase60?.owns_by_day60||[]).map(r=>'• '+r).join('\n')}\nMeasurable Impact: ${p.phase60?.measurable_impact||''}\nDay 60 Success Criteria: ${p.phase60?.success_criteria||''}\n`;
+  plain += `\nPHASE 3 — 90 DAYS (Ownership & Independence)\nFocus: ${p.phase90?.focus||''}\nPhilosophy: ${p.phase90?.philosophy||''}\nGoals:\n${(p.phase90?.primary_goals||[]).map(g=>'• '+g).join('\n')}\nKPI Targets:\n${(p.phase90?.kpi_targets||[]).map(k=>`• ${k.kpi}: ${k.baseline} → ${k.target}`).join('\n')}\nDay 90 Conviction Test:\nBy Day 90, I will know this was an A-level hire because: ${p.phase90?.conviction_test||''}\n`;
+  plain += `\nRISK ASSESSMENT\nKnown Risks:\n${(p.risks||[]).map(r=>'• '+r).join('\n')}\nCross-Team Dependencies:\n${(p.dependencies||[]).map(d=>'• '+d).join('\n')}\nManager Commitment:\n${(p.manager_commitments||[]).map(c=>'• '+c).join('\n')}`;
+  rawData.plan = plain;
+}
+
+async function generateKit() {
+  const role = document.getElementById('roleTitle').value.trim();
+  const dept = document.getElementById('dept').value.trim();
+  const seniority = document.getElementById('seniority').value;
+  const loc = document.getElementById('location').value.trim();
+  const empType = document.getElementById('empType').value;
+  const reportsTo = document.getElementById('reportsTo').value.trim();
+  const desc = document.getElementById('roleDesc').value.trim();
+  const apiKey = document.getElementById('apiKey').value.trim();
+
+  if (!apiKey) { showErr('Please enter your Anthropic API key above.'); return; }
+  if (!role || !seniority || !loc) { showErr('Please fill in Role title, Seniority, and Location.'); return; }
+
+  document.getElementById('errorBox').style.display = 'none';
+  const btn = document.getElementById('genBtn');
+  btn.disabled = true;
+  document.getElementById('loader').classList.add('show');
+  document.getElementById('result').classList.remove('show');
+  setStep(1);
+
+  const sys = `You are an expert HR and Talent professional at DoorLoop, a PropTech SaaS company (~300 people, offices in Miami, NYC, Tel Aviv). Respond ONLY with a valid JSON object — no markdown fences, no preamble, no explanation.
+
+The JSON must have exactly these three keys:
+
+"jd": Full job description in markdown. Sections: ## About DoorLoop, ## The Role, ## What You'll Do (bullets), ## What We're Looking For (must-haves then nice-to-haves), ## What We Offer.
+
+"scorecard": JSON object with this structure:
+{
+  "role": "string",
+  "mission": "one paragraph describing the mission of this hire",
+  "outcomes": [
+    {
+      "title": "Outcome title with specific measurable goal",
+      "kpis": ["specific KPI with numbers/percentages/timelines"],
+      "attributes": ["required attribute or experience"],
+      "questions": ["Interview question?"]
+    }
+  ],
+  "leadership": { "attributes": ["string"], "questions": ["string?"] }
+}
+Generate 4-6 outcomes tied to real business results. 2-4 KPIs, 2-4 attributes, 2-4 questions per outcome.
+
+"plan": JSON object with this structure:
+{
+  "role": "string",
+  "success_metrics": [{ "kpi": "string", "baseline": "current value", "tracked_in": "system name" }],
+  "phase30": {
+    "focus": "one sentence",
+    "philosophy": "what an A-player looks like at Day 30",
+    "primary_goals": ["3-5 specific goals"],
+    "focus_areas": {
+      "product_knowledge": "what to learn about product/market/customers",
+      "tools_systems": "systems and processes to master",
+      "company_onboarding": "who to meet, rituals to join"
+    }
+  },
+  "phase60": {
+    "focus": "one sentence",
+    "philosophy": "one sentence",
+    "primary_goals": ["3-5 goals"],
+    "owns_by_day60": ["2-4 specific responsibilities they fully own"],
+    "measurable_impact": "concrete metric or deliverable milestone with specific target",
+    "success_criteria": "paragraph: operating at 50-60% capacity with specific KPI movement"
+  },
+  "phase90": {
+    "focus": "one sentence",
+    "philosophy": "one sentence",
+    "primary_goals": ["3-5 goals"],
+    "kpi_targets": [{ "kpi": "string", "baseline": "day 1 value", "target": "day 90 target" }],
+    "conviction_test": "2-3 sentences referencing at least one KPI result and one concrete ownership proof"
+  },
+  "risks": ["2-3 known risks that could prevent success"],
+  "dependencies": ["2-3 cross-team dependencies"],
+  "manager_commitments": ["4-5 specific manager commitments for first 90 days"]
+}
+
+DoorLoop moves fast and hires people who own their work. Keep tone professional but direct.`;
+
+  const userMsg = `Create a full hiring kit for:
+- Title: ${role}
+- Department: ${dept || 'Not specified'}
+- Seniority: ${seniority}
+- Location: ${loc}
+- Employment: ${empType}
+- Reports to: ${reportsTo || 'Not specified'}
+- Context: ${desc || 'No additional context provided'}`;
+
+  try {
+    setTimeout(() => setStep(2), 1800);
+    setTimeout(() => setStep(3), 3600);
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-calls': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-opus-4-5',
+        max_tokens: 5000,
+        system: sys,
+        messages: [{ role: 'user', content: userMsg }]
+      })
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err?.error?.message || `API error ${res.status}`);
+    }
+
+    const data = await res.json();
+    const text = (data.content || []).map(b => b.text || '').join('');
+    let parsed;
+    try { parsed = JSON.parse(text.replace(/```json|```/g, '').trim()); }
+    catch (e) { throw new Error('Could not parse the response. Please try again.'); }
+
+    rawData.jd = parsed.jd || '';
+    document.getElementById('body-jd').innerHTML = md2html(parsed.jd || '');
+    renderScorecard(parsed.scorecard || {});
+    renderPlan(parsed.plan || {});
+
+    document.getElementById('loader').classList.remove('show');
+    document.getElementById('result').classList.add('show');
+    document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  } catch (err) {
+    document.getElementById('loader').classList.remove('show');
+    showErr('Error: ' + (err.message || 'Something went wrong. Please try again.'));
+  } finally {
+    btn.disabled = false;
+  }
+}
+</script>
+</body>
+</html>
